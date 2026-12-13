@@ -92,7 +92,7 @@
         const grafik = new Chart(document.getElementById('grafik-penyebab'), {
             type: 'bar',
             data: { labels: label, datasets: [{ label: 'Jumlah gangguan', data: data,
-                backgroundColor: 'rgba(56, 189, 248, 0.55)', borderColor: 'rgb(56, 189, 248)', borderWidth: 1 }] },
+                backgroundColor: 'rgba(251, 113, 133, 0.55)', borderColor: 'rgb(251, 113, 133)', borderWidth: 1 }] },
             options: { responsive: true, maintainAspectRatio: false,
                 scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } },
         });

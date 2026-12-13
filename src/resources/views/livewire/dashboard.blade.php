@@ -13,14 +13,14 @@
     </div>
 
     <div class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        <div class="rounded-2xl border p-4 border-fw-garis">
-            <p class="text-2xl font-semibold">{{ $totalOnt }}</p>
+        <div class="rounded-2xl border border-t-[3px] border-fw-garis border-t-fw-aksen bg-fw-panel p-4">
             <p class="text-xs text-fw-redup">Total ONT</p>
+            <p class="mt-1 text-2xl font-bold">{{ $totalOnt }}</p>
         </div>
-        @foreach (['normal' => 'Normal', 'warning' => 'Warning', 'kritis' => 'Kritis', 'los' => 'LOS', 'offline' => 'Offline'] as $status => $label)
-            <div class="rounded-2xl border p-4 border-fw-garis">
-                <p class="text-2xl font-semibold">{{ $ringkasan[$status] }}</p>
+        @foreach (['normal' => ['Normal', 'border-t-green-500'], 'warning' => ['Warning', 'border-t-yellow-500'], 'kritis' => ['Kritis', 'border-t-red-500'], 'los' => ['LOS', 'border-t-violet-400'], 'offline' => ['Offline', 'border-t-slate-500']] as $status => [$label, $garisAtas])
+            <div class="rounded-2xl border border-t-[3px] border-fw-garis bg-fw-panel p-4 {{ $garisAtas }}">
                 <p class="text-xs text-fw-redup">{{ $label }}</p>
+                <p class="mt-1 text-2xl font-bold">{{ $ringkasan[$status] }}</p>
             </div>
         @endforeach
     </div>
