@@ -1,10 +1,7 @@
 # fiberwatch Laravel + Livewire (localhost)
 
 fiberwatch proyek Laravel 13 + Livewire starter kit berbasis Docker, jalan di
-`http://localhost:8080` — tanpa mkcert, tanpa SSL, tanpa edit file hosts.
-
-Struktur sama seperti `temp-livewire`: repo infra-only, folder `src/` kosong
-yang di-scaffold otomatis oleh entrypoint saat pertama kali container naik.
+`http://localhost:8080`
 
 ## Cara pakai
 
