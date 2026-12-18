@@ -51,7 +51,12 @@ class Tiket extends Component
     {
         $this->pastikanAdmin();
         $teknisiId = $this->pilihanTeknisi[$tiketId] ?? null;
-        abort_unless($teknisiId, 422);
+
+        if (! $teknisiId) {
+            $this->addError("pilihanTeknisi.{$tiketId}", 'Pilih teknisi terlebih dahulu.');
+
+            return;
+        }
 
         TiketModel::findOrFail($tiketId)->update([
             'teknisi_id' => $teknisiId,
@@ -84,13 +89,17 @@ class Tiket extends Component
 
     public function render()
     {
+        /** @var User|null $user */
+        $user = Auth::user();
+
         $daftarTiket = TiketModel::with(['ont.titikJaringan', 'teknisi'])
+            ->when($user?->isTeknisi(), fn($q) => $q->where('teknisi_id', $user->id))
             ->orderByDesc('created_at')
             ->get();
 
-        $selesai = $daftarTiket->where('status', 'selesai')->filter(fn ($t) => $t->selesai_pada);
+        $selesai = $daftarTiket->where('status', 'selesai')->filter(fn($t) => $t->selesai_pada);
         $mttrMenit = $selesai->isEmpty() ? null
-            : (int) round($selesai->avg(fn ($t) => $t->created_at->diffInMinutes($t->selesai_pada)));
+            : (int) round($selesai->avg(fn($t) => $t->created_at->diffInMinutes($t->selesai_pada)));
 
         return view('livewire.tiket', [
             'daftarTiket' => $daftarTiket,
@@ -98,7 +107,7 @@ class Tiket extends Component
             'jumlahSelesai' => $selesai->count(),
             'peringatanTanpaTiket' => Peringatan::with('ont.titikJaringan')
                 ->where('status', 'aktif')
-                ->whereDoesntHave('tiket', fn ($q) => $q->where('status', '!=', 'selesai'))
+                ->whereDoesntHave('tiket', fn($q) => $q->where('status', '!=', 'selesai'))
                 ->orderByDesc('terdeteksi_pada')
                 ->get(),
             'daftarTeknisi' => User::where('role', UserRole::Teknisi)->orderBy('name')->get(),

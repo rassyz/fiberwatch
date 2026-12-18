@@ -21,7 +21,7 @@
                     <flux:sidebar.item icon="bell" :href="route('peringatan')" :current="request()->routeIs('peringatan')" :badge="\App\Models\Peringatan::where('status', 'aktif')->count()" wire:navigate>
                         {{ __('Peringatan') }}
                     </flux:sidebar.item>
-                    <flux:sidebar.item icon="ticket" :href="route('tiket')" :current="request()->routeIs('tiket')" :badge="\App\Models\Tiket::where('status', '!=', 'selesai')->count()" wire:navigate>
+                    <flux:sidebar.item icon="ticket" :href="route('tiket')" :current="request()->routeIs('tiket')" :badge="\App\Models\Tiket::where('status', '!=', 'selesai')->when(auth()->user()->isTeknisi(), fn ($q) => $q->where('teknisi_id', auth()->id()))->count()" wire:navigate>
                         {{ __('Tiket') }}
                     </flux:sidebar.item>
                     <flux:sidebar.item icon="chart-bar" :href="route('analisis')" :current="request()->routeIs('analisis')" wire:navigate>

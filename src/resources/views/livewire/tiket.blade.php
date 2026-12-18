@@ -75,6 +75,9 @@
                         </select>
                         <button type="button" wire:click="tugaskan({{ $tiket->id }})"
                             class="rounded-xl border px-3 py-1.5 text-sm font-medium border-fw-garis">Tugaskan</button>
+                        @error("pilihanTeknisi.{$tiket->id}")
+                            <p class="w-full text-sm text-red-500">{{ $message }}</p>
+                        @enderror
                     @endif
                     @if ($tiket->status === 'ditugaskan' && (auth()->user()->isAdmin() || $tiket->teknisi_id === auth()->id()))
                         <button type="button" wire:click="kerjakan({{ $tiket->id }})"
