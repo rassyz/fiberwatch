@@ -8,6 +8,10 @@
         </p>
     </div>
 
+    @if ($pesanGalat)
+        <p class="rounded-xl border border-red-300 px-4 py-3 text-sm text-red-700 dark:border-red-800 dark:text-red-400">{{ $pesanGalat }}</p>
+    @endif
+
     @if ($pesan)
         <p class="rounded-xl border border-green-300 px-4 py-3 text-sm text-green-700 dark:border-green-800 dark:text-green-400">{{ $pesan }}</p>
     @endif
@@ -50,10 +54,14 @@
                         $warna = ['baru' => 'border-red-300 text-red-700 dark:border-red-800 dark:text-red-400',
                             'ditugaskan' => 'border-yellow-300 text-yellow-700 dark:border-yellow-800 dark:text-yellow-400',
                             'dikerjakan' => 'border-sky-300 text-sky-700 dark:border-sky-800 dark:text-sky-400',
-                            'selesai' => 'border-green-300 text-green-700 dark:border-green-800 dark:text-green-400'][$tiket->status];
-                        $label = ['baru' => 'Baru', 'ditugaskan' => 'Ditugaskan', 'dikerjakan' => 'Dikerjakan', 'selesai' => 'Selesai'][$tiket->status];
+                            'selesai' => 'border-green-300 text-green-700 dark:border-green-800 dark:text-green-400',
+                            'dibatalkan' => 'border-fw-garis text-fw-redup'][$tiket->status];
+                        $label = ['baru' => 'Baru', 'ditugaskan' => 'Ditugaskan', 'dikerjakan' => 'Dikerjakan', 'selesai' => 'Selesai', 'dibatalkan' => 'Dibatalkan'][$tiket->status];
                     @endphp
                     <span class="rounded-full border px-2.5 py-0.5 text-xs font-medium {{ $warna }}">{{ $label }}</span>
+                    @if (! in_array($tiket->status, ['selesai', 'dibatalkan']) && $tiket->peringatan?->status === 'selesai')
+                        <span class="rounded-full border border-green-300 px-2.5 py-0.5 text-xs font-medium text-green-700 dark:border-green-800 dark:text-green-400">Peringatan sudah pulih</span>
+                    @endif
                 </div>
                 <p class="mt-1 text-sm">{{ $tiket->masalah }}</p>
                 <p class="mt-1 text-xs text-fw-redup">
@@ -66,7 +74,7 @@
                 </p>
 
                 <div class="mt-3 flex flex-wrap items-center gap-2">
-                    @if (auth()->user()->isAdmin() && $tiket->status === 'baru')
+                    @if (auth()->user()->isAdmin() && in_array($tiket->status, ['baru', 'ditugaskan']))
                         <select wire:model="pilihanTeknisi.{{ $tiket->id }}" class="rounded-xl border px-3 py-1.5 text-sm border-fw-garis bg-fw-panel2">
                             <option value="">Pilih teknisi…</option>
                             @foreach ($daftarTeknisi as $teknisi)
@@ -75,6 +83,8 @@
                         </select>
                         <button type="button" wire:click="tugaskan({{ $tiket->id }})"
                             class="rounded-xl border px-3 py-1.5 text-sm font-medium border-fw-garis">Tugaskan</button>
+                        <button type="button" wire:click="batalkan({{ $tiket->id }})" wire:confirm="Batalkan tiket {{ $tiket->kode }}?"
+                            class="rounded-xl border border-red-300 px-3 py-1.5 text-sm font-medium text-red-700 dark:border-red-800 dark:text-red-400">Batalkan</button>
                         @error("pilihanTeknisi.{$tiket->id}")
                             <p class="w-full text-sm text-red-500">{{ $message }}</p>
                         @enderror
@@ -83,7 +93,7 @@
                         <button type="button" wire:click="kerjakan({{ $tiket->id }})"
                             class="rounded-xl border px-3 py-1.5 text-sm font-medium border-fw-garis">Mulai Kerjakan</button>
                     @endif
-                    @if ($tiket->status === 'dikerjakan' && (auth()->user()->isAdmin() || $tiket->teknisi_id === auth()->id()))
+                    @if (($tiket->status === 'dikerjakan' || ($tiket->status === 'ditugaskan' && $tiket->peringatan?->status === 'selesai')) && (auth()->user()->isAdmin() || $tiket->teknisi_id === auth()->id()))
                         <button type="button" wire:click="selesaikan({{ $tiket->id }})"
                             class="rounded-xl border border-green-300 px-3 py-1.5 text-sm font-medium text-green-700 dark:border-green-800 dark:text-green-400">Selesaikan</button>
                     @endif

@@ -22,6 +22,8 @@ class Tiket extends Component
 
     public ?string $pesan = null;
 
+    public ?string $pesanGalat = null;
+
     public function buatTiket(): void
     {
         $this->pastikanAdmin();
@@ -31,6 +33,12 @@ class Tiket extends Component
         ]);
 
         $peringatan = Peringatan::findOrFail($this->peringatanId);
+
+        if ($peringatan->tiket()->whereNotIn('status', ['selesai', 'dibatalkan'])->exists()) {
+            $this->pesanGalat = 'Peringatan ini sudah punya tiket berjalan.';
+
+            return;
+        }
         $nomor = (int) substr((string) TiketModel::max('kode'), 4) + 1;
 
         TiketModel::create([
@@ -58,7 +66,15 @@ class Tiket extends Component
             return;
         }
 
-        TiketModel::findOrFail($tiketId)->update([
+        $tiket = TiketModel::findOrFail($tiketId);
+
+        if (! in_array($tiket->status, ['baru', 'ditugaskan'], true)) {
+            $this->pesanGalat = 'Tiket yang sudah dikerjakan/selesai tidak bisa ditugaskan ulang.';
+
+            return;
+        }
+
+        $tiket->update([
             'teknisi_id' => $teknisiId,
             'status' => 'ditugaskan',
             'ditugaskan_pada' => now(),
@@ -66,11 +82,30 @@ class Tiket extends Component
         $this->pesan = 'Tiket ditugaskan ke teknisi.';
     }
 
+    public function batalkan(int $tiketId): void
+    {
+        $this->pastikanAdmin();
+        $tiket = TiketModel::findOrFail($tiketId);
+
+        if (! in_array($tiket->status, ['baru', 'ditugaskan'], true)) {
+            $this->pesanGalat = 'Hanya tiket Baru/Ditugaskan yang bisa dibatalkan.';
+
+            return;
+        }
+
+        $tiket->update(['status' => 'dibatalkan']);
+        $this->pesan = 'Tiket dibatalkan. Peringatan tetap aktif dan bisa dibuatkan tiket baru.';
+    }
+
     public function kerjakan(int $tiketId): void
     {
         $tiket = TiketModel::findOrFail($tiketId);
         $this->pastikanBolehUbah($tiket);
-        abort_unless($tiket->status === 'ditugaskan', 422);
+        if ($tiket->status !== 'ditugaskan') {
+            $this->pesanGalat = 'Tiket ini tidak dalam status Ditugaskan.';
+
+            return;
+        }
 
         $tiket->update(['status' => 'dikerjakan', 'dikerjakan_pada' => now()]);
         $this->pesan = 'Tiket mulai dikerjakan.';
@@ -80,11 +115,20 @@ class Tiket extends Component
     {
         $tiket = TiketModel::findOrFail($tiketId);
         $this->pastikanBolehUbah($tiket);
-        abort_unless($tiket->status === 'dikerjakan', 422);
+        $peringatanPulih = $tiket->peringatan?->status === 'selesai';
 
+        if ($tiket->status !== 'dikerjakan' && ! ($tiket->status === 'ditugaskan' && $peringatanPulih)) {
+            $this->pesanGalat = 'Tiket harus dikerjakan dulu sebelum diselesaikan.';
+
+            return;
+        }
+
+        // Teknisi selesai memperbaiki: ONT dipulihkan ke Rx normal,
+        // baru peringatan ditandai selesai (bukan sebaliknya).
+        $tiket->ont->update(['rx' => -19.5, 'status_khusus' => null]);
         $tiket->update(['status' => 'selesai', 'selesai_pada' => now()]);
         $tiket->peringatan?->update(['status' => 'selesai', 'diselesaikan_pada' => now()]);
-        $this->pesan = 'Tiket selesai. MTTR diperbarui.';
+        $this->pesan = 'Tiket selesai, ONT pulih. MTTR diperbarui.';
     }
 
     public function render()
@@ -107,7 +151,7 @@ class Tiket extends Component
             'jumlahSelesai' => $selesai->count(),
             'peringatanTanpaTiket' => Peringatan::with('ont.titikJaringan')
                 ->where('status', 'aktif')
-                ->whereDoesntHave('tiket', fn($q) => $q->where('status', '!=', 'selesai'))
+                ->whereDoesntHave('tiket', fn($q) => $q->whereNotIn('status', ['selesai', 'dibatalkan']))
                 ->orderByDesc('terdeteksi_pada')
                 ->get(),
             'daftarTeknisi' => User::where('role', UserRole::Teknisi)->orderBy('name')->get(),

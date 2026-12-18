@@ -39,11 +39,11 @@ class Peringatan extends Component
 
         $peringatan = PeringatanModel::where('status', 'aktif')->findOrFail($peringatanId);
 
-        abort_if(
-            $peringatan->tiket()->where('status', '!=', 'selesai')->exists(),
-            422,
-            'Peringatan ini sudah punya tiket berjalan.'
-        );
+        if ($peringatan->tiket()->whereNotIn('status', ['selesai', 'dibatalkan'])->exists()) {
+            $this->pesanTiket = 'Peringatan ini sudah punya tiket berjalan.';
+
+            return;
+        }
 
         $nomor = (int) substr((string) Tiket::max('kode'), 4) + 1;
         $kode = 'TKT-' . str_pad((string) $nomor, 3, '0', STR_PAD_LEFT);
@@ -64,7 +64,7 @@ class Peringatan extends Component
     {
         return view('livewire.peringatan', [
             'aktif' => PeringatanModel::with('ont.titikJaringan')
-                ->withCount(['tiket as tiket_berjalan' => fn($q) => $q->where('status', '!=', 'selesai')])
+                ->withCount(['tiket as tiket_berjalan' => fn($q) => $q->whereNotIn('status', ['selesai', 'dibatalkan'])])
                 ->where('status', 'aktif')
                 ->orderByDesc('terdeteksi_pada')
                 ->paginate(10, pageName: 'peringatan'),
